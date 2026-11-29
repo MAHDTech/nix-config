@@ -1,5 +1,5 @@
 # cspell:ignore abspath airlock ancdata ARGB argparse bevels busctl caffiene CMSG cmsg Coop DEVNULL EAGAIN EINTR execvpe expanduser ftruncate getpid getuid glyphs HONESTY inhib
-# cspell:ignore Katakana lsurf memfd mmap nonlocal pkill Popen randint randrange rects recvmsg respawn SARCASM SCM_RIGHTS sendall sendmsg setdefault SINGULARITY SOL_SOCKET starfield staticmethod Subprocess tars UnInhibit uninhibit viewporter xrgb zwlr zwp
+# cspell:ignore Katakana lsurf memfd mmap nonlocal pkill Popen randint randrange realpath rects recvmsg respawn SARCASM SCM_RIGHTS sendall sendmsg setdefault SINGULARITY SOL_SOCKET starfield startswith staticmethod Subprocess tars UnInhibit uninhibit viewporter xrgb zwlr zwp
 {
   config,
   pkgs,
@@ -91,7 +91,47 @@ in
               except Exception as exc:
                   print(f"  ScreenSaver D-Bus check failed: {exc}")
 
+              drm_paths = resolve_drm_off_paths()
+              if drm_paths:
+                  print("\n=== DRM connectors managed by DONT_SLEEP_DRM_OFF ===")
+                  for p in drm_paths:
+                      state = open(p).read().strip() if os.path.exists(p) else "<missing>"
+                      writable = os.access(p, os.W_OK)
+                      print(f"  {p}: {state} (writable={writable})")
+
               return 0
+
+
+          def resolve_drm_off_paths() -> list[str]:
+              """Resolve DONT_SLEEP_DRM_OFF specs (e.g. 'intel-gpu:HDMI-A-2') to sysfs status paths."""
+              raw = os.environ.get("DONT_SLEEP_DRM_OFF", "").strip()
+              if not raw:
+                  return []
+              paths: list[str] = []
+              for entry in (item.strip() for item in raw.split(",") if item.strip()):
+                  if entry.startswith("/"):
+                      paths.append(entry)
+                  elif ":" in entry:
+                      dev_name, connector = entry.split(":", 1)
+                      card = os.path.basename(os.path.realpath(os.path.join("/dev/dri", dev_name)))
+                      paths.append(f"/sys/class/drm/{card}-{connector}/status")
+              return paths
+
+
+          def set_drm_connectors(paths: list[str], state: str) -> list[str]:
+              changed: list[str] = []
+              for path in paths:
+                  try:
+                      with open(path, "w", encoding="utf-8") as fh:
+                          fh.write(f"{state}\n")
+                      changed.append(path)
+                      print(f"[dont-sleep] DRM connector {path} -> {state}")
+                  except OSError as exc:
+                      print(
+                          f"[dont-sleep] Warning: failed to set {path} -> {state}: {exc}",
+                          file=sys.stderr,
+                      )
+              return changed
 
 
           def run_reset_idle() -> int:
@@ -1164,7 +1204,12 @@ in
               elif args.pipes:
                   style = "pipes"
 
-              return run_wayland_screensaver(style=style, headless=args.headless, grace=args.grace)
+              disabled_connectors = set_drm_connectors(resolve_drm_off_paths(), "off")
+              try:
+                  return run_wayland_screensaver(style=style, headless=args.headless, grace=args.grace)
+              finally:
+                  if disabled_connectors:
+                      set_drm_connectors(disabled_connectors, "detect")
 
 
           if __name__ == "__main__":

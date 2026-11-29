@@ -1,5 +1,6 @@
 {
   lib,
+  pkgs,
   ...
 }:
 {
@@ -42,10 +43,19 @@
     # / try_parse_dev_from_str in cosmic-comp), so this must NOT be an absolute
     # path. The udev symlink below gives us a stable name to point at.
     COSMIC_RENDER_DEVICE = "intel-gpu";
+
+    # Force the Kogan Smart TV connector off while dont-sleep is active so its
+    # standby HPD pulses do not leak VRAM in cosmic-comp overnight, then restore
+    # normal detection ("detect") when dont-sleep exits.
+    DONT_SLEEP_DRM_OFF = "intel-gpu:HDMI-A-2";
   };
 
   services.udev.extraRules = ''
     SUBSYSTEM=="drm", KERNEL=="card*", KERNELS=="0000:03:00.0", SYMLINK+="dri/intel-gpu"
+
+    # Allow unprivileged video-group tools (dont-sleep) to toggle HDMI-A-2
+    # between "off" and "detect" without sudo to silence standby HPD flaps.
+    ACTION=="add|change", SUBSYSTEM=="drm", KERNEL=="card*-HDMI-A-2", KERNELS=="0000:03:00.0", RUN+="${pkgs.coreutils}/bin/chown :video /sys%p/status", RUN+="${pkgs.coreutils}/bin/chmod 0664 /sys%p/status"
 
     # Both displays (HP Z43 on HDMI-A-3, Smart TV on HDMI-A-2) are connected to
     # the Arc B580. Keep the AMD Cezanne iGPU out of logind's seat so cosmic-comp
@@ -77,6 +87,12 @@
         fi
         if [ -w "$sys/d3cold_allowed" ]; then
           printf '0' > "$sys/d3cold_allowed"
+        fi
+      done
+      for status in /sys/bus/pci/devices/0000:03:00.0/drm/card*/card*-HDMI-A-2/status; do
+        if [ -e "$status" ]; then
+          ${pkgs.coreutils}/bin/chown :video "$status"
+          ${pkgs.coreutils}/bin/chmod 0664 "$status"
         fi
       done
     '';
