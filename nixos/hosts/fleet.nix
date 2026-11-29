@@ -6,7 +6,7 @@ let
       number = index + 1;
     in
     "github-runner-${if number < 10 then "0" else ""}${toString number}"
-  ) 50;
+  ) 10;
 in
 {
   inherit domain runnerNames;
