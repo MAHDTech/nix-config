@@ -6,15 +6,16 @@
 ##################################################
 
 function ssh_force_password() {
-	local SSH_HOST=$1
-
 	# I can never remember the args :/
 	ssh \
 		-o ControlMaster=no \
-		-o PreferredAuthentications=password \
-		-o PubkeyAuthentication=no "${SSH_HOST}"
-
-	return 0
+		-o ControlPath=none \
+		-o PubkeyAuthentication=no \
+		-o GSSAPIAuthentication=no \
+		-o PasswordAuthentication=yes \
+		-o KbdInteractiveAuthentication=yes \
+		-o PreferredAuthentications=keyboard-interactive,password \
+		"$@"
 }
 
 function ssh_control_master() {
