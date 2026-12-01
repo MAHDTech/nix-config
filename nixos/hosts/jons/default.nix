@@ -117,6 +117,9 @@
     # Load system standard-operating-environment.
     ../../system/soe
 
+    # Binary caches (the declarative `cachix use`); add caches in upstreams.json.
+    ../../system/config/services/nix-cache/client.nix
+
     # System configuration
     ../../system/config/audio
     ../../system/config/bluetooth
