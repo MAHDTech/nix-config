@@ -28,41 +28,6 @@ in
       };
     };
 
-    desktopEntries = {
-
-      zed = {
-        name = "Zed";
-        genericName = "Text Editor";
-        comment = "A high-performance, multiplayer code editor.";
-        exec = "${pkgsUnstable.zed-editor}/bin/zed %U";
-        icon = "zed";
-        settings = {
-          Keywords = "editor;zed";
-        };
-        categories = [
-          "Utility"
-          "TextEditor"
-          "Development"
-          "IDE"
-        ];
-        mimeType = [
-          "text/plain"
-          "application/x-zerosize"
-          "x-scheme-handler/zed"
-        ];
-
-        actions = {
-          newWorkspace = {
-            name = "Open a new workspace";
-            icon = "zed";
-            exec = "${pkgsUnstable.zed-editor}/bin/zed --new %U";
-          };
-        };
-
-      };
-
-    };
-
   };
 
   programs = {
@@ -400,6 +365,10 @@ in
         agent_servers = {
           "antigravity-acp" = {
             type = "registry";
+            env = {
+              # agy_acp_server.par embeds Python/OpenSSL with a non-NixOS CA cert path.
+              SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+            };
           };
           "codex-acp" = {
             type = "registry";
@@ -410,8 +379,16 @@ in
           "goose" = {
             type = "registry";
           };
+          # Upstream @xai-official/grok postinstall replaces bin/grok with a symlink
+          # to a native ELF binary, which breaks Zed's npx runner (`node <bin>`).
+          # Run the Nix-packaged grok-build binary directly over ACP stdio instead.
           "grok-build" = {
-            type = "registry";
+            type = "custom";
+            command = lib.getExe pkgsUnstable.grok-build;
+            args = [
+              "agent"
+              "stdio"
+            ];
           };
           "opencode" = {
             type = "registry";
