@@ -58,6 +58,59 @@ let
     '';
   };
 
+  # Every user service inherits the systemd user manager's environment, and any
+  # shell can write to it (`dbus-update-activation-environment --all`,
+  # `systemctl --user import-environment`). One devenv shell doing so leaked that
+  # project's variables and secrets into every T3 session. Start t3 from an
+  # allowlist so a polluted manager cannot reach the agents.
+  # To pass something else through, set it in ${t3Home}/service.env.
+  t3codeServe = pkgs.writeShellApplication {
+    name = "t3code-serve";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
+      keep=(
+        HOME USER LOGNAME SHELL PATH
+        LANG LANGUAGE TZ TZDIR LOCALE_ARCHIVE LOCALE_ARCHIVE_2_27
+        NIX_PATH NIX_PROFILES NIX_LD NIX_LD_LIBRARY_PATH TERMINFO_DIRS
+        XDG_RUNTIME_DIR XDG_CONFIG_DIRS XDG_DATA_DIRS
+        XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_BIN_HOME
+        DBUS_SESSION_BUS_ADDRESS DISPLAY WAYLAND_DISPLAY
+        XDG_CURRENT_DESKTOP XDG_SESSION_TYPE
+        SSH_AUTH_SOCK
+      )
+
+      while IFS= read -r name; do
+        case "$name" in
+        LC_* | T3CODE_*) keep+=("$name") ;;
+        esac
+      done < <(compgen -e)
+
+      service_env="${t3Home}/service.env"
+      if [[ -r "$service_env" ]]; then
+        while IFS= read -r line; do
+          if [[ $line =~ ^[[:space:]]*(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*)= ]]; then
+            keep+=("''${BASH_REMATCH[2]}")
+          fi
+        done <"$service_env"
+      fi
+
+      # Agents sign commits through 1Password; don't take whatever socket the
+      # last shell pushed into the manager.
+      if [[ -S "${config.home.homeDirectory}/.1password/agent.sock" ]]; then
+        export SSH_AUTH_SOCK="${config.home.homeDirectory}/.1password/agent.sock"
+      fi
+
+      env_args=()
+      for name in "''${keep[@]}"; do
+        if [[ -v $name ]]; then
+          env_args+=("$name=''${!name}")
+        fi
+      done
+
+      exec env -i "''${env_args[@]}" "${t3code}/bin/t3" serve --base-dir "${t3Home}"
+    '';
+  };
+
   t3codeWaitReady = pkgs.writeShellApplication {
     name = "t3code-wait-ready";
     runtimeInputs = [
@@ -376,7 +429,7 @@ in
 
       Service = {
         ExecStartPre = lib.getExe t3codePreflight;
-        ExecStart = "${t3code}/bin/t3 serve --base-dir ${t3Home}";
+        ExecStart = lib.getExe t3codeServe;
         ExecStartPost = lib.getExe t3codeWaitReady;
         WorkingDirectory = config.home.homeDirectory;
         Environment = [

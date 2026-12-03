@@ -118,6 +118,17 @@ function start_keyring() {
 
 			fi
 
+			# It was fucking DBUS!
+			# Don't remove this, took a while to find this fix!
+			# A shell-started keyring has to tell D-Bus activation and the systemd
+			# user manager where it lives. Name the variables: `--all` would copy
+			# this shell's whole environment (devenv, project secrets, PWD) into
+			# the user manager, which every user service then inherits.
+			dbus-update-activation-environment --systemd \
+				GNOME_KEYRING_CONTROL SSH_AUTH_SOCK || {
+				writeLog "ERROR" "Failed to update dbus for GNOME Keyring"
+			}
+
 		else
 
 			writeLog "WARNING" "Gnome Keyring is not installed!"
@@ -133,12 +144,6 @@ function start_keyring() {
 		;;
 
 	esac
-
-	# It was fucking DBUS!
-	# Don't remove this, took a while to find this fix!
-	dbus-update-activation-environment --systemd --all || {
-		writeLog "ERROR" "Failed to update dbus for GNOME Keyring"
-	}
 
 	return 0
 
