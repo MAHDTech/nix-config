@@ -184,20 +184,18 @@ journalctl -b -u nixos-bootstrap.service
 
 ## Clients and fallback
 
-The dedicated GitHub runners import `nixos/system/config/services/nix-cache/client.nix`.
-Other connected NixOS hosts can import the same file.
-It prefers the local URLs with `priority=10`, retains every upstream URL for fallback, and sets a five-second connection timeout.
+All Site 2 (`slopageddon.app`) hosts (`s3`, `hub`, `mirror`, `nix-cache`, and the dedicated GitHub runners,
+listed in `nixos/hosts/fleet.nix`) automatically import `nixos/system/config/services/nix-cache/client.nix`.
+It prefers the local URLs with `priority=10`, retains every upstream URL from `upstreams.nix` for fallback, and sets a five-second connection timeout.
 The timeout applies per connection attempt, not to the total duration of retries or stalled transfers.
 Signature checks remain enabled, with the public signing keys of all listed upstreams; the proxy needs no signing key.
 It also configures `nix.settings.hashed-mirrors` and `NIX_HASHED_MIRRORS` to prefer
 `https://nix-cache.slopageddon.app/tarballs` with `https://tarballs.nixos.org` as fallback.
 
-The repository-wide `nixConfig` also prefers these endpoints and sets a five-second connection timeout.
-Commands accepting the flake configuration will try it, including on Googong and SaaS runners;
-where private DNS or routing is unavailable, they must fall back to the retained public caches.
-Use `--accept-flake-config` to accept these settings non-interactively.
-The cache host itself does not import the client module, but flake commands accepting `nixConfig`
-will also try its proxy; public caches remain available during bootstrap and maintenance.
+Site 1 hosts (`JONS`) and the repository-wide `flake.nix` `nixConfig` use only the public upstream caches from `upstreams.json`
+(via `nixos/system/config/services/nix-cache/upstreams.nix` in `nixos/system/soe/nix`),
+so they pull directly from the internet and do not attempt to reach `nix-cache.slopageddon.app`.
+Public caches remain available on Site 2 during bootstrap and maintenance.
 Cache-to-cache failover does not require enabling Nix's `fallback` setting, which allows source builds after substitution failures.
 
 ## Validation and operations

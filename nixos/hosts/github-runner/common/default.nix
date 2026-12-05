@@ -92,7 +92,6 @@ in
     ../../../system/soe/services/envfs
     ../../../system/config/services/github-runner
     ../../../system/config/services/github-runner/drain.nix
-    ../../../system/config/services/nix-cache/client.nix
   ];
 
   config = {

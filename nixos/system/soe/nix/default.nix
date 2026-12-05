@@ -38,6 +38,10 @@ let
   };
 in
 {
+  imports = [
+    ../../config/services/nix-cache/upstreams.nix
+  ];
+
   nix = {
     enable = true;
 

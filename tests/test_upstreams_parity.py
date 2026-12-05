@@ -29,16 +29,18 @@ class UpstreamsParityTest(unittest.TestCase):
                 f"Trailing slash in flake.nix substituter: {url}",
             )
 
-        expected_local = [
-            f"https://nix-cache.slopageddon.app{item['prefix']}?priority=10"
-            for item in upstreams
-        ]
         expected_upstream = [f"https://{item['host']}" for item in upstreams]
         self.assertEqual(
             set(substituters),
-            set(expected_local + expected_upstream),
+            set(expected_upstream),
             "flake.nix extra-substituters drifted from upstreams.json",
         )
+        for url in substituters:
+            self.assertNotIn(
+                "nix-cache.slopageddon.app",
+                url,
+                "flake.nix must only list public internet substituters (site-2 hosts use client.nix)",
+            )
         for item in upstreams:
             self.assertIn(
                 item["publicKey"],

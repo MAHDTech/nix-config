@@ -9,7 +9,10 @@ let
       // {
         extraModules =
           (args.extraModules or [ ])
-          ++ inputs.nixpkgs.lib.optional (builtins.hasAttr args.name fleet.beszel.members) ./beszel-agent.nix;
+          ++ inputs.nixpkgs.lib.optionals (builtins.elem args.name fleet.hosts) [
+            ./beszel-agent.nix
+            ../system/config/services/nix-cache/client.nix
+          ];
       }
     );
 in
