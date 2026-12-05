@@ -41,8 +41,8 @@
   };
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/release-26.11";
-    nixpkgs-unstable.follows = "nixpkgs";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     systems.url = "github:nix-systems/default";
     rust-overlay.url = "github:oxalica/rust-overlay";
@@ -51,11 +51,11 @@
     };
 
     home-manager = {
-      url = "github:nix-community/home-manager/master";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     flatpaks.url = "github:in-a-dil-emma/declarative-flatpak/latest";
-    stylix.url = "github:nix-community/stylix/master";
+    stylix.url = "github:nix-community/stylix/release-26.11";
     stylix.inputs.nixpkgs.follows = "nixpkgs";
     devenv.url = "github:cachix/devenv/main";
     devenv-nixpkgs.url = "github:cachix/devenv-nixpkgs/rolling";

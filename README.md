@@ -39,8 +39,18 @@
 
 <p align="center">
 
-<img src="https://img.shields.io/github/actions/workflow/status/MAHDTech/nix-config/nix_flake_check.yml?label=Check&style=flat-square" alt="Check" />
-<img src="https://img.shields.io/github/actions/workflow/status/MAHDTech/nix-config/nix_flake_update.yml?label=Update&style=flat-square" alt="Update" />
+<a href="https://github.com/MAHDTech/nix-config/actions/workflows/ci.yml">
+  <img
+    src="https://img.shields.io/github/actions/workflow/status/MAHDTech/nix-config/ci.yml?branch=trunk&label=CI&style=flat-square"
+    alt="CI"
+  />
+</a>
+<a href="https://github.com/MAHDTech/nix-config/actions/workflows/custom_packages_update.yml">
+  <img
+    src="https://img.shields.io/github/actions/workflow/status/MAHDTech/nix-config/custom_packages_update.yml?branch=trunk&label=Custom%20Packages&style=flat-square"
+    alt="Custom Packages"
+  />
+</a>
 
 </p>
 
