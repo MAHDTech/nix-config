@@ -35,6 +35,7 @@ let
     runtimeInputs = [
       pkgs.coreutils
       pkgs.iproute2
+      pkgs.systemd
     ];
     text = ''
       mkdir -p "${t3Home}"
@@ -55,6 +56,22 @@ let
         echo "t3code-preflight: port ''${port} is already in use:" >&2
         echo "$listeners" >&2
         exit 1
+      fi
+
+      # User units cannot order against system network-online.target directly.
+      # Wait for the host network so LAN IP detection and T3 Connect DNS/tunnel
+      # setup do not race DHCP on boot.
+      if ! systemctl is-active --quiet network-online.target; then
+        echo "t3code-preflight: waiting for network-online.target..." >&2
+        for ((i = 0; i < 60; i++)); do
+          if systemctl is-active --quiet network-online.target; then
+            break
+          fi
+          sleep 1
+        done
+        if ! systemctl is-active --quiet network-online.target; then
+          echo "t3code-preflight: network-online.target not active after 60s; starting anyway" >&2
+        fi
       fi
     '';
   };
@@ -423,7 +440,6 @@ in
     services.t3code = {
       Unit = {
         Description = "T3 Code server";
-        After = [ "network.target" ];
         StartLimitIntervalSec = 300;
         StartLimitBurst = 5;
       };
@@ -447,7 +463,8 @@ in
         IOWeight = 1000;
         MemoryLow = "1536M";
         ManagedOOMPreference = "avoid";
-        TimeoutStartSec = 45;
+        # Allow up to 60s for preflight network wait + 30s wait-ready + migration headroom.
+        TimeoutStartSec = 120;
         TimeoutStopSec = 30;
         # t3 serve exits with 130 (SIGINT) / 143 (SIGTERM) on clean shutdown.
         SuccessExitStatus = [
