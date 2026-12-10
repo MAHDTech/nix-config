@@ -11,13 +11,13 @@
   makeWrapper,
   makeDesktopItem,
   node-gyp,
-  nodejs,
+  nodejs_26,
   python3,
   stdenv,
   writeDarwinBundle,
   xcbuild,
   fetchPnpmDeps,
-  pnpm_11,
+  pnpm_12,
   pnpmConfigHook,
   pnpmBuildHook,
   cacert,
@@ -28,7 +28,9 @@ stdenv.mkDerivation (
   let
     appName = "T3 Code (Alpha)";
     electron = electron_44;
-    pnpm = pnpm_11;
+    # Upstream package.json requires Node.js 26; the nixpkgs default is still 24.
+    nodejs = nodejs_26;
+    pnpm = pnpm_12;
     # Keep the revision and cache version in sync with scripts/lib/third-party-licenses.ts.
     spdxLicenseData = fetchFromGitHub {
       owner = "spdx";
@@ -45,7 +47,7 @@ stdenv.mkDerivation (
   in
   {
     pname = "t3code-unwrapped";
-    version = "0.1.13";
+    version = "0.1.15";
     strictDeps = true;
     __structuredAttrs = true;
 
@@ -53,13 +55,56 @@ stdenv.mkDerivation (
       owner = "pingdotgg";
       repo = "t3code";
       tag = "v${finalAttrs.version}";
-      hash = "sha256-Frk9YQmkR5MrIo0+eMmYqFkit/Y2tf3JkOXy1c6srbs=";
+      hash = "sha256-Xuey54cYbOaXg3RCbqgC+3+DKx/f56zhJ5CGxtPRR+I=";
     };
 
+    # pnpm 12.26+ expands "catalog:" before matching versioned overrides like
+    # `"pkg@^8": "catalog:"`, writing the resolved version into pnpm-lock.yaml.
+    # pnpm 12.9.0 (in pinned nixpkgs) matches overrides before catalog expansion,
+    # causing ERR_PNPM_OUTDATED_LOCKFILE. Expand affected catalog specifiers in
+    # workspace manifests so both fetchPnpmDeps and pnpmConfigHook match the lockfile.
     postPatch = ''
-      substituteInPlace apps/web/vite.config.ts \
-        --replace-fail 'const host = explicitHost || "localhost";' \
-          'const host = explicitHost || "127.0.0.1";'
+      node <<'EOF'
+      const fs = require("node:fs");
+      const ws = fs.readFileSync("pnpm-workspace.yaml", "utf8");
+      const section = (name) => {
+        const m = ws.match(new RegExp("^" + name + ":\\r?\\n((?:[ \\t]+.*\\r?\\n|\\r?\\n|#.*\\r?\\n)*)", "m"));
+        return m ? m[1] : "";
+      };
+      const catalog = Object.create(null);
+      for (const line of section("catalog").split(/\r?\n/)) {
+        const m = line.match(/^\s+["']?([^"':\s]+)["']?:\s*["']?([^"'#\s]+)["']?/);
+        if (m) catalog[m[1]] = m[2];
+      }
+      const versionedCatalogOverrides = new Set();
+      for (const line of section("overrides").split(/\r?\n/)) {
+        const m = line.match(/^\s+["']?(@?[^@"':\s]+)@[^"':\s]+["']?:\s*["']?catalog:["']?/);
+        if (m && catalog[m[1]]) versionedCatalogOverrides.add(m[1]);
+      }
+      const walk = (dir) => {
+        for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+          if (ent.name === "node_modules" || ent.name === ".git") continue;
+          const p = dir + "/" + ent.name;
+          if (ent.isDirectory()) walk(p);
+          else if (ent.name === "package.json") {
+            const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+            let changed = false;
+            for (const field of ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]) {
+              const deps = pkg[field];
+              if (!deps) continue;
+              for (const name of versionedCatalogOverrides) {
+                if (deps[name] === "catalog:") {
+                  deps[name] = catalog[name];
+                  changed = true;
+                }
+              }
+            }
+            if (changed) fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
+          }
+        }
+      };
+      walk(".");
+      EOF
     '';
 
     nativeBuildInputs = [
@@ -104,11 +149,12 @@ stdenv.mkDerivation (
         pname
         version
         src
+        postPatch
         pnpmWorkspaces
         ;
 
-      fetcherVersion = 4;
-      hash = "sha256-8MrqLkOu5wjprmkhZieZT+ZV/3D/azIPiJoFccoVFWQ=";
+      fetcherVersion = 5;
+      hash = "sha256-lBATfzPI5f/e/SMxxrvduwujDsrkAiJpZXd9LsOHuQQ=";
     };
 
     preBuild = ''

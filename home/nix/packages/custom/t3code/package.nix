@@ -42,6 +42,8 @@
   git,
   enableGitLab ? false,
   glab,
+  enableGoose ? false,
+  goose-cli,
   enableGrokBuild ? false,
   grok-build,
   enableJujutsu ? false,
@@ -89,6 +91,7 @@ let
     ++ lib.optionals enableGitHub [ gh ]
     ++ lib.optionals enableGit [ git ]
     ++ lib.optionals enableGitLab [ glab ]
+    ++ lib.optionals enableGoose [ goose-cli ]
     ++ lib.optionals enableGrokBuild [ grok-build ]
     ++ lib.optionals enableJujutsu [ jujutsu ]
     ++ lib.optionals enableOpencode [ opencode ];

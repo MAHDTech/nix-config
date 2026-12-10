@@ -17,12 +17,13 @@ let
     # Inherit the custom pkgs
     inherit claude-code codex;
     # Inherit nixpkgs unstable
-    inherit (pkgsUnstable) opencode grok-build;
+    inherit (pkgsUnstable) opencode goose-cli grok-build;
 
     # What to enable for access from inside t3code
     enableClaude = true;
     enableCodex = true;
     enableOpencode = true;
+    enableGoose = true;
     enableGrokBuild = true;
   };
 

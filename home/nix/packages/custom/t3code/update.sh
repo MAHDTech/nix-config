@@ -4,8 +4,9 @@
 #
 # T3 Code Nix Update Script
 # Bumps unwrapped.nix to the latest stable upstream release (or the version
-# given as $1, e.g. "0.0.39" or "0.0.40-nightly.20260907.1346"), then
-# refreshes every pinned hash:
+# given as $1, e.g. "0.0.39" or "0.0.40-nightly.20260907.1346"), syncs
+# nixpkgs toolchain major versions (pnpm, nodejs, electron), then refreshes
+# every pinned hash:
 #   - src hash             (fetchFromGitHub, unwrapped.nix)
 #   - spdxLicenseData hash (fetchFromGitHub, unwrapped.nix)
 #   - pnpmDeps hash        (fetchPnpmDeps, unwrapped.nix)
@@ -39,6 +40,18 @@ if [ "${FORCE:-0}" != "1" ] && [ "$CURRENT" == "$VERSION" ]; then
 fi
 echo "t3code: $CURRENT -> $VERSION"
 
+BACKUP_DIR="$(mktemp -d)"
+cp unwrapped.nix resource-monitor.nix "$BACKUP_DIR/"
+UPDATED=0
+cleanup() {
+	if [ "$UPDATED" != "1" ]; then
+		cp "$BACKUP_DIR/unwrapped.nix" unwrapped.nix
+		cp "$BACKUP_DIR/resource-monitor.nix" resource-monitor.nix
+	fi
+	rm -rf "$BACKUP_DIR"
+}
+trap cleanup EXIT
+
 FAKE="sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 PKGS="let
   lock = builtins.fromJSON (builtins.readFile \"$REPO_ROOT/flake.lock\");
@@ -66,6 +79,39 @@ harvest_hash() {
 	fi
 	echo "$hash"
 }
+
+# --- toolchain versions (pnpm, nodejs, electron) ----------------------------
+ROOT_PKG_JSON=$(gh_curl "https://raw.githubusercontent.com/pingdotgg/t3code/$TAG/package.json")
+DESKTOP_PKG_JSON=$(gh_curl "https://raw.githubusercontent.com/pingdotgg/t3code/$TAG/apps/desktop/package.json")
+
+PNPM_MAJOR=$(echo "$ROOT_PKG_JSON" | jq -r '.packageManager // empty' | sed -nE 's/^pnpm@([0-9]+)\..*$/\1/p')
+NODE_MAJOR=$(echo "$ROOT_PKG_JSON" | jq -r '.engines.node // empty' | sed -nE 's/^[^0-9]*([0-9]+).*$/\1/p')
+ELECTRON_MAJOR=$(echo "$DESKTOP_PKG_JSON" | jq -r '.dependencies.electron // .devDependencies.electron // empty' | sed -nE 's/^[^0-9]*([0-9]+).*$/\1/p')
+
+sync_nixpkgs_attr() {
+	local prefix="$1"
+	local target_major="$2"
+	[ -n "$target_major" ] || return 0
+	local target_attr="${prefix}_${target_major}"
+	local current_attr
+	current_attr=$(sed -nE "s/^  (${prefix}_[0-9]+),$/\1/p" unwrapped.nix | head -n1)
+	if [ -z "$current_attr" ] || [ "$current_attr" = "$target_attr" ]; then
+		return 0
+	fi
+	local has_attr
+	has_attr=$(nix --extra-experimental-features 'nix-command flakes' eval \
+		--impure --raw --expr "if ($PKGS) ? $target_attr then \"yes\" else \"no\"")
+	if [ "$has_attr" != "yes" ]; then
+		echo "t3code: $VERSION requires $target_attr, which is not available in pinned nixpkgs" >&2
+		exit 1
+	fi
+	echo "t3code: updating $current_attr -> $target_attr"
+	sed -i -E "s/\b${current_attr}\b/${target_attr}/g" unwrapped.nix
+}
+
+sync_nixpkgs_attr "pnpm" "$PNPM_MAJOR"
+sync_nixpkgs_attr "nodejs" "$NODE_MAJOR"
+sync_nixpkgs_attr "electron" "$ELECTRON_MAJOR"
 
 # --- src hash ---------------------------------------------------------------
 echo "t3code: prefetching source"
@@ -118,6 +164,7 @@ CARGO_HASH=$(harvest_hash "let pkgs = $PKGS; in (pkgs.callPackage $PWD/resource-
 	t3code-unwrapped = pkgs.callPackage $PWD/unwrapped.nix { }; }).cargoDeps")
 sed -i -E "s|^  cargoHash = \"sha256-.*\";$|  cargoHash = \"$CARGO_HASH\";|" resource-monitor.nix
 
+UPDATED=1
 echo "t3code: updated to $VERSION"
 echo "  src hash:   $SRC_HASH"
 echo "  spdxData:   $SPDX_HASH ($SPDX_VER @ ${SPDX_REV:0:12})"
