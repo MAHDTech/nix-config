@@ -2097,3 +2097,6 @@ MAINPID
 Htlpn
 TZDIR
 compgen
+litellm
+goosehints
+strenv
