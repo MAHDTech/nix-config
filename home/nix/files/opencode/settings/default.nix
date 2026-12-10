@@ -10,6 +10,10 @@ let
     opencode
     opencode-desktop
   ];
+
+  litellmMasterKeyPath =
+    config.programs.onepassword-secrets.secretPaths.litellmMasterKey
+      or "${config.home.homeDirectory}/.config/litellm/master_key";
 in
 {
   # ---------------------------------------------------------------------------
@@ -73,21 +77,63 @@ in
               "github-models",
               "huggingface"
             ],
-            "provider": {
+            "providers": {
               "openrouter": {
                 "name": "openrouter",
-                "npm": "@openrouter/ai-sdk-provider"
+                "package": "@openrouter/ai-sdk-provider"
               },
-              "ranger": {
-                "name": "Ranger",
-                "npm": "@ai-sdk/openai-compatible",
-                "options": {
-                  "baseURL": "http://127.0.0.1:8080/v1",
-                  "apiKey": "sk-dummy"
+              "ranger-1": {
+                "name": "Ranger 1 (LiteLLM)",
+                "package": "@opencode/ai/providers/openai-compatible",
+                "compatibility": {
+                  "streamUsage": false,
+                  "reasoningField": "reasoning_content"
+                },
+                "settings": {
+                  "baseURL": "https://ranger-1.tars-cloud.ai/litellm/v1",
+                  "apiKey": "{file:${litellmMasterKeyPath}}",
+                  "timeout": 600000
                 },
                 "models": {
-                  "Gemma 4 (8B)": { "name": "Local - Gemma 4 (8B)", "disableTools": false },
-                  "Gemma 4 (12B)": { "name": "Local - Gemma 4 (12B)", "disableTools": false }
+                  "qwen4-35b-a3b": {
+                    "name": "Qwen 4 35B A3B",
+                    "capabilities": {
+                      "tools": true,
+                      "reasoning": {
+                        "supported": true
+                      }
+                    },
+                    "limit": {
+                      "context": 262144,
+                      "output": 32768
+                    }
+                  },
+                  "flint-1.1": {
+                    "name": "Flint 1.1",
+                    "capabilities": {
+                      "tools": true,
+                      "reasoning": {
+                        "supported": true
+                      }
+                    },
+                    "limit": {
+                      "context": 262144,
+                      "output": 32768
+                    }
+                  },
+                  "inkling-2-mini": {
+                    "name": "Inkling 2 Mini",
+                    "capabilities": {
+                      "tools": true,
+                      "reasoning": {
+                        "supported": true
+                      }
+                    },
+                    "limit": {
+                      "context": 131072,
+                      "output": 32768
+                    }
+                  }
                 }
               }
             }
@@ -111,26 +157,38 @@ in
     # ---------------------------------------------------------------------------
     # Activation script: Deep Merge
     # ---------------------------------------------------------------------------
-    activation.mergeOpenCodeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      merge_json() {
-        local target="$1"
-        local tmpl="$2"
-        local tmp_target="$(mktemp)"
+    activation.mergeOpenCodeSettings =
+      lib.hm.dag.entryAfter
+        [
+          "writeBoundary"
+          "retrieveOpnixSecrets"
+        ]
+        ''
+          merge_json() {
+            local target="$1"
+            local tmpl="$2"
+            local dir
+            dir="$(dirname "$target")"
 
-        mkdir -p "$(dirname "$target")"
+            mkdir -p "$dir"
 
-        if [ -f "$target" ] && [ -s "$target" ] && ${pkgs.jq}/bin/jq -e 'if type == "object" then true else false end' "$target" >/dev/null 2>&1; then
-          ${pkgs.jq}/bin/jq -s '.[0] * .[1]' "$target" "$tmpl" > "$tmp_target"
-          mv --force "$tmp_target" "$target"
-        else
-          cp --force "$tmpl" "$target"
-          rm -f "$tmp_target"
-        fi
-        chmod 600 "$target"
-      }
+            local tmp_target
+            tmp_target="$(mktemp "$dir/.opencode.json.XXXXXX")"
+            chmod 600 "$tmp_target"
 
-      merge_json "$HOME/.config/opencode/opencode.json" "$HOME/.config/opencode/opencode.tmpl.json"
-    '';
+            if [ -f "$target" ] && [ -s "$target" ] && ${pkgs.jq}/bin/jq -e 'if type == "object" then true else false end' "$target" >/dev/null 2>&1; then
+              # Remove legacy v1 provider block and stale ranger provider entries before merging
+              ${pkgs.jq}/bin/jq -s '(.[0] | del(.provider, .providers.ranger)) * .[1]' "$target" "$tmpl" > "$tmp_target"
+              mv --force "$tmp_target" "$target"
+            else
+              cp --force "$tmpl" "$target"
+              rm -f "$tmp_target"
+            fi
+            chmod 600 "$target"
+          }
+
+          merge_json "$HOME/.config/opencode/opencode.json" "$HOME/.config/opencode/opencode.tmpl.json"
+        '';
 
     packages =
       unstablePkgs
