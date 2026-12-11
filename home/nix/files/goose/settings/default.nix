@@ -71,7 +71,12 @@ in
         target = "${config.home.homeDirectory}/.config/goose/config.tmpl.yaml";
         executable = false;
         text = ''
-          # Provider & Model (LiteLLM -> qwen4-35b-a3b)
+          # Provider & Model (LiteLLM on ranger-1)
+          # Available ranger-1 models (max reasoning effort is enforced per-model by LiteLLM):
+          #   - qwen4-35b-a3b     (262144 ctx on ranger-1 / 1M native, reasoning_effort: xhigh, vision)
+          #   - qwen4-35b-a3b-q4  (262144 ctx on ranger-1 / 1M native, reasoning_effort: xhigh, vision)
+          #   - daisyrose-27b     (262144 ctx on ranger-1 / 256K native, reasoning_effort: xhigh, vision)
+          #   - nanbeige4.3-33b   (131072 ctx on ranger-1 / 512K native, reasoning_effort: high)
           active_provider: litellm
           providers:
             litellm:
@@ -83,7 +88,7 @@ in
           LITELLM_TIMEOUT: 600
           LITELLM_SUPPORTS_STREAMING: true
 
-          # Context window & compaction ceiling (matches qwen4-35b-a3b 256K window)
+          # Context window & compaction ceiling (matches ranger-1 256K models; lower to 131072 / 110000 for nanbeige4.3-33b)
           GOOSE_CONTEXT_LIMIT: 262144
           GOOSE_AUTO_COMPACT_TOKEN_LIMIT: 225000
 
@@ -281,8 +286,8 @@ in
             chmod 600 "$tmp_target" "$tmp_cleaned"
 
             if [ -f "$target" ] && [ -s "$target" ] && ${pkgs.yq-go}/bin/yq eval -e 'type == "!!map"' "$target" >/dev/null 2>&1; then
-              # Remove legacy flat provider keys and deprecated xAI settings
-              ${pkgs.yq-go}/bin/yq eval 'del(.XAI_HOST, .GOOSE_PROVIDER, .GOOSE_MODEL, .xai_configured, .providers.xai)' "$target" > "$tmp_cleaned"
+              # Remove legacy flat provider keys, deprecated xAI settings, and stale litellm block before merging
+              ${pkgs.yq-go}/bin/yq eval 'del(.XAI_HOST, .GOOSE_PROVIDER, .GOOSE_MODEL, .xai_configured, .providers.xai, .providers.litellm)' "$target" > "$tmp_cleaned"
               ${pkgs.yq-go}/bin/yq eval-all '. as $item ireduce ({}; . * $item)' "$defaults" "$tmp_cleaned" "$enforced" > "$tmp_target"
             else
               ${pkgs.yq-go}/bin/yq eval-all '. as $item ireduce ({}; . * $item)' "$defaults" "$enforced" > "$tmp_target"

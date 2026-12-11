@@ -99,38 +99,115 @@ in
                     "name": "Qwen 4 35B A3B",
                     "capabilities": {
                       "tools": true,
+                      "input": [
+                        "text",
+                        "image"
+                      ],
+                      "output": [
+                        "text"
+                      ],
                       "reasoning": {
-                        "supported": true
+                        "supported": true,
+                        "effort": [
+                          "none",
+                          "low",
+                          "high",
+                          "xhigh"
+                        ]
                       }
+                    },
+                    "settings": {
+                      "reasoningEffort": "xhigh"
                     },
                     "limit": {
                       "context": 262144,
                       "output": 32768
                     }
                   },
-                  "flint-1.1": {
-                    "name": "Flint 1.1",
+                  "qwen4-35b-a3b-q4": {
+                    "name": "Qwen 4 35B A3B (Q4)",
                     "capabilities": {
                       "tools": true,
+                      "input": [
+                        "text",
+                        "image"
+                      ],
+                      "output": [
+                        "text"
+                      ],
                       "reasoning": {
-                        "supported": true
+                        "supported": true,
+                        "effort": [
+                          "none",
+                          "low",
+                          "high",
+                          "xhigh"
+                        ]
                       }
+                    },
+                    "settings": {
+                      "reasoningEffort": "xhigh"
                     },
                     "limit": {
                       "context": 262144,
                       "output": 32768
                     }
                   },
-                  "inkling-2-mini": {
-                    "name": "Inkling 2 Mini",
+                  "nanbeige4.3-33b": {
+                    "name": "Nanbeige 4.3 33B",
                     "capabilities": {
                       "tools": true,
+                      "input": [
+                        "text"
+                      ],
+                      "output": [
+                        "text"
+                      ],
                       "reasoning": {
-                        "supported": true
+                        "supported": true,
+                        "effort": [
+                          "none",
+                          "low",
+                          "medium",
+                          "high"
+                        ]
                       }
+                    },
+                    "settings": {
+                      "reasoningEffort": "high"
                     },
                     "limit": {
                       "context": 131072,
+                      "output": 32768
+                    }
+                  },
+                  "daisyrose-27b": {
+                    "name": "DaisyRose 27B",
+                    "capabilities": {
+                      "tools": true,
+                      "input": [
+                        "text",
+                        "image"
+                      ],
+                      "output": [
+                        "text"
+                      ],
+                      "reasoning": {
+                        "supported": true,
+                        "effort": [
+                          "none",
+                          "low",
+                          "medium",
+                          "high",
+                          "xhigh"
+                        ]
+                      }
+                    },
+                    "settings": {
+                      "reasoningEffort": "xhigh"
+                    },
+                    "limit": {
+                      "context": 262144,
                       "output": 32768
                     }
                   }
@@ -177,8 +254,8 @@ in
             chmod 600 "$tmp_target"
 
             if [ -f "$target" ] && [ -s "$target" ] && ${pkgs.jq}/bin/jq -e 'if type == "object" then true else false end' "$target" >/dev/null 2>&1; then
-              # Remove legacy v1 provider block and stale ranger provider entries before merging
-              ${pkgs.jq}/bin/jq -s '(.[0] | del(.provider, .providers.ranger)) * .[1]' "$target" "$tmpl" > "$tmp_target"
+              # Remove legacy v1 provider block, stale ranger provider entries, and replace ranger-1 models cleanly
+              ${pkgs.jq}/bin/jq -s '(.[0] | del(.provider, .providers.ranger, .providers."ranger-1".models)) * .[1]' "$target" "$tmpl" > "$tmp_target"
               mv --force "$tmp_target" "$target"
             else
               cp --force "$tmpl" "$target"

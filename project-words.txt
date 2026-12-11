@@ -2100,3 +2100,6 @@ compgen
 litellm
 goosehints
 strenv
+daisyrose
+nanbeige
+xhigh
