@@ -29,6 +29,20 @@ in
           {
             "$schema": "https://opencode.ai/config.json",
             "autoupdate": false,
+            "compaction": {
+              "auto": true,
+              "buffer": "30%",
+              "keep": {
+                "tokens": 20000
+              }
+            },
+            "media": {
+              "image": {
+                "auto_resize": true,
+                "max_width": 1024,
+                "max_height": 1024
+              }
+            },
             "plugin" : [
               "opencode-wakatime"
             ],
