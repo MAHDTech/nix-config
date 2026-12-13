@@ -73,10 +73,9 @@ in
         text = ''
           # Provider & Model (LiteLLM on ranger-1)
           # Available ranger-1 models (max reasoning effort is enforced per-model by LiteLLM):
-          #   - qwen4-35b-a3b     (262144 ctx on ranger-1 / 1M native, reasoning_effort: xhigh, vision)
-          #   - qwen4-35b-a3b-q4  (262144 ctx on ranger-1 / 1M native, reasoning_effort: xhigh, vision)
-          #   - daisyrose-27b     (262144 ctx on ranger-1 / 256K native, reasoning_effort: xhigh, vision)
-          #   - nanbeige4.3-33b   (131072 ctx on ranger-1 / 512K native, reasoning_effort: high)
+          #   - qwen4-35b-a3b           (262144 ctx on ranger-1 / 1M native, reasoning_effort: xhigh, vision)
+          #   - qwen4-35b-a3b-q4        (262144 ctx on ranger-1 / 1M native, reasoning_effort: xhigh, vision)
+          #   - qwen4-35b-a3b-radiance  (262144 ctx on ranger-1 / 1M native, reasoning_effort: xhigh, vision)
           active_provider: litellm
           providers:
             litellm:
@@ -88,7 +87,7 @@ in
           LITELLM_TIMEOUT: 600
           LITELLM_SUPPORTS_STREAMING: true
 
-          # Context window & compaction ceiling (matches ranger-1 256K models; lower to 131072 / 110000 for nanbeige4.3-33b)
+          # Context window & compaction ceiling (matches ranger-1 256K Qwen 4 models)
           GOOSE_CONTEXT_LIMIT: 262144
           GOOSE_AUTO_COMPACT_TOKEN_LIMIT: 225000
 

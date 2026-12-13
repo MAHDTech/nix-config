@@ -29,6 +29,11 @@ in
           {
             "$schema": "https://opencode.ai/config.json",
             "autoupdate": false,
+            "agents": {
+              "compaction": {
+                "model": "ranger-1/qwen4-35b-a3b-radiance#none"
+              }
+            },
             "compaction": {
               "auto": true,
               "buffer": "30%",
@@ -106,7 +111,9 @@ in
                 "settings": {
                   "baseURL": "https://ranger-1.tars-cloud.ai/litellm/v1",
                   "apiKey": "{file:${litellmMasterKeyPath}}",
-                  "timeout": 600000
+                  "timeout": 1800000,
+                  "headerTimeout": 600000,
+                  "chunkTimeout": 1800000
                 },
                 "models": {
                   "qwen4-35b-a3b": {
@@ -135,7 +142,7 @@ in
                     },
                     "limit": {
                       "context": 262144,
-                      "output": 32768
+                      "output": 65536
                     }
                   },
                   "qwen4-35b-a3b-q4": {
@@ -164,39 +171,11 @@ in
                     },
                     "limit": {
                       "context": 262144,
-                      "output": 32768
+                      "output": 65536
                     }
                   },
-                  "nanbeige4.3-33b": {
-                    "name": "Nanbeige 4.3 33B",
-                    "capabilities": {
-                      "tools": true,
-                      "input": [
-                        "text"
-                      ],
-                      "output": [
-                        "text"
-                      ],
-                      "reasoning": {
-                        "supported": true,
-                        "effort": [
-                          "none",
-                          "low",
-                          "medium",
-                          "high"
-                        ]
-                      }
-                    },
-                    "settings": {
-                      "reasoningEffort": "high"
-                    },
-                    "limit": {
-                      "context": 131072,
-                      "output": 32768
-                    }
-                  },
-                  "daisyrose-27b": {
-                    "name": "DaisyRose 27B",
+                  "qwen4-35b-a3b-radiance": {
+                    "name": "Qwen 4 35B A3B (Radiance)",
                     "capabilities": {
                       "tools": true,
                       "input": [
@@ -211,7 +190,6 @@ in
                         "effort": [
                           "none",
                           "low",
-                          "medium",
                           "high",
                           "xhigh"
                         ]
@@ -222,7 +200,7 @@ in
                     },
                     "limit": {
                       "context": 262144,
-                      "output": 32768
+                      "output": 65536
                     }
                   }
                 }
@@ -268,8 +246,8 @@ in
             chmod 600 "$tmp_target"
 
             if [ -f "$target" ] && [ -s "$target" ] && ${pkgs.jq}/bin/jq -e 'if type == "object" then true else false end' "$target" >/dev/null 2>&1; then
-              # Remove legacy v1 provider block, stale ranger provider entries, and replace ranger-1 models cleanly
-              ${pkgs.jq}/bin/jq -s '(.[0] | del(.provider, .providers.ranger, .providers."ranger-1".models)) * .[1]' "$target" "$tmpl" > "$tmp_target"
+              # Remove legacy v1 agent/provider blocks, stale ranger provider entries, and replace ranger-1 models cleanly
+              ${pkgs.jq}/bin/jq -s '(.[0] | del(.agent, .provider, .providers.ranger, .providers."ranger-1".models)) * .[1]' "$target" "$tmpl" > "$tmp_target"
               mv --force "$tmp_target" "$target"
             else
               cp --force "$tmpl" "$target"
