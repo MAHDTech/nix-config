@@ -41,11 +41,6 @@ let
   opencodeSettingsTemplate = {
     "$schema" = "https://opencode.ai/config.json";
     autoupdate = false;
-    agents = {
-      compaction = {
-        model = ranger1.compactionModelRef;
-      };
-    };
     compaction = {
       auto = true;
       buffer = "30%";
@@ -180,8 +175,8 @@ in
             chmod 600 "$tmp_target"
 
             if [ -f "$target" ] && [ -s "$target" ] && ${pkgs.jq}/bin/jq -e 'if type == "object" then true else false end' "$target" >/dev/null 2>&1; then
-              # Remove legacy v1 agent/provider blocks, stale ranger provider entries, and replace ranger-1 models cleanly
-              ${pkgs.jq}/bin/jq -s '(.[0] | del(.agent, .provider, .providers.ranger, .providers."ranger-1".models)) * .[1]' "$target" "$tmpl" > "$tmp_target"
+              # Remove legacy v1 agent/provider blocks, stale ranger provider entries, pinned compaction model, and replace ranger-1 models cleanly
+              ${pkgs.jq}/bin/jq -s '(.[0] | del(.agent, .agents.compaction, .provider, .providers.ranger, .providers."ranger-1".models) | if .agents == {} then del(.agents) else . end) * .[1]' "$target" "$tmpl" > "$tmp_target"
             else
               ${pkgs.jq}/bin/jq '.' "$tmpl" > "$tmp_target"
             fi

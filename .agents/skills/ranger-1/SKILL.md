@@ -13,14 +13,15 @@ and reasoning ladders stay in sync.
 ## Architecture and consumers
 
 - `home/nix/lib/ranger-1.nix` (single source of truth): defines `providerId`,
-  `litellmHost`, `baseUrl`, `litellmMasterKeyPath`, `defaultModel`,
-  `compactionModel`, `models`, and build-time assertions.
+  `litellmHost`, `baseUrl`, `litellmMasterKeyPath`, `defaultModel`, `models`,
+  and build-time assertions.
 - `home/nix/secrets/opnix.nix` (secret source): fetches
   `op://machines/LiteLLM/master_key` once to `~/.config/litellm/master_key`
   (`0600`).
 - `home/nix/files/opencode/settings/default.nix` (OpenCode v2): generates
-  `providers."ranger-1".models` and `agents.compaction.model`. Reads the OpNix
-  key directly via `{file:...}`.
+  `providers."ranger-1".models`. Leaves `agents.compaction.model` unset so
+  compaction uses the active session model. Reads the OpNix key directly via
+  `{file:...}`.
 - `home/nix/files/pi/settings/default.nix` (Pi coding agent): generates
   `defaultModel`, `defaultThinkingLevel`, `modelThinkingLevels`, and
   `providers."ranger-1".models` with `thinkingLevelMap`. Reads the OpNix key
@@ -51,8 +52,7 @@ the consumer list above.
 
 ### 2. Edit `home/nix/lib/ranger-1.nix`
 
-Update `models` (and `defaultModel` or `compactionModel` if changed). Every
-model entry declares:
+Update `models` (and `defaultModel` if changed). Every model entry declares:
 
 - `id`: Exact LiteLLM model ID served by Ranger 1.
 - `name`: Display name shown in model pickers.
@@ -75,8 +75,8 @@ Invariants to preserve:
 - Expose only levels the model template accepts. Qwen4 llama.cpp rejects
   `"medium"`; Qwen3.8 uses `none`/`low`/`medium`/`xhigh`; Gemma 4 is binary
   (`none`/`high`).
-- Keep `compactionModel` on a model supporting `"none"` (enforced by a Nix
-  assertion).
+- Leave `agents.compaction.model` unset in OpenCode so compaction runs on the
+  active session model instead of forcing a llama-swap GPU model reload.
 - Because Ranger 1 models share one GPU pool and hot-swap on demand, keep Zed's
   `default_model`, `inline_assistant_model`, `commit_message_model`, and
   `thread_summary_model` aligned with `defaultModel` unless asked to split them.
@@ -97,7 +97,8 @@ Invariants to preserve:
   for reasoning models so Zed replays `reasoning_content`. Provider ID
   `"ranger-1"` maps to `RANGER_1_API_KEY`.
 - **OpenCode (`opencode.tmpl.json`)**: `mergeOpenCodeSettings` deletes
-  `.providers."ranger-1".models` before merging so removed models do not linger.
+  `.providers."ranger-1".models` and `.agents.compaction` before merging so
+  removed models and legacy pinned compaction overrides do not linger.
 - **Pi (`models.tmpl.json` and `settings.tmpl.json`)**: `mergePiSettings`
   deletes `.providers."ranger-1"` and strips `ranger-1/*` keys from
   `modelThinkingLevels` before merging so removed models do not linger.

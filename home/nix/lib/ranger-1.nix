@@ -13,7 +13,6 @@ let
       or "${config.home.homeDirectory}/.config/litellm/master_key";
 
   defaultModel = "qwen4-35b-a3b";
-  compactionModel = "qwen4-35b-a3b-radiance";
 
   # Shared Ranger 1 (LiteLLM -> llama-swap) model catalog consumed by OpenCode,
   # Pi, Goose, and Zed. Keep supportedReasoningEfforts exact so harnesses never
@@ -170,12 +169,6 @@ let
     ) (throw "ranger-1: model '${id}' not found in catalog") validatedModels;
 
   defaultModelSpec = findModel defaultModel;
-  compactionModelSpec = findModel compactionModel;
-
-  compactionModelRef =
-    assert lib.assertMsg (builtins.elem "none" compactionModelSpec.supportedReasoningEfforts)
-      "ranger-1: compactionModel '${compactionModel}' must support 'none' reasoning effort";
-    "${providerId}/${compactionModel}#none";
 
   # Map Pi thinking levels (off/minimal/low/medium/high/xhigh) to OpenAI
   # reasoning_effort strings, hiding unsupported levels with null.
@@ -201,8 +194,6 @@ in
     baseUrl
     litellmMasterKeyPath
     defaultModel
-    compactionModel
-    compactionModelRef
     mkPiThinkingLevelMap
     ;
 
