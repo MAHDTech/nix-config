@@ -90,7 +90,7 @@ let
       id = "qwen3.8-next-flash-radiance";
       name = "Qwen3.8 Flash Next Radiance (IQR-V4+MTP)";
       contextLength = 200000;
-      maxOutputTokens = 65536;
+      maxOutputTokens = 32768;
       piMaxTokens = 32768;
       vision = true;
       tools = true;
@@ -107,7 +107,7 @@ let
       id = "qwen3.8-27b-radiance";
       name = "Qwen3.8 27B Radiance (IQ8R-V4+DF2)";
       contextLength = 200000;
-      maxOutputTokens = 65536;
+      maxOutputTokens = 32768;
       piMaxTokens = 32768;
       vision = true;
       tools = true;
@@ -159,6 +159,13 @@ let
     model:
     assert lib.assertMsg (builtins.elem model.defaultReasoningEffort model.supportedReasoningEfforts)
       "ranger-1: model '${model.id}' defaultReasoningEffort '${model.defaultReasoningEffort}' is not in supportedReasoningEfforts";
+    assert lib.assertMsg (
+      model.contextLength > 0
+    ) "ranger-1: model '${model.id}' contextLength must be positive";
+    assert lib.assertMsg (model.maxOutputTokens * 10 <= model.contextLength * 3)
+      "ranger-1: model '${model.id}' maxOutputTokens (${toString model.maxOutputTokens}) exceeds OpenCode's 30% compaction buffer for contextLength ${toString model.contextLength}";
+    assert lib.assertMsg (model.piMaxTokens * 10 <= model.contextLength * 3)
+      "ranger-1: model '${model.id}' piMaxTokens (${toString model.piMaxTokens}) exceeds 30% of contextLength ${toString model.contextLength}";
     model
   ) models;
 

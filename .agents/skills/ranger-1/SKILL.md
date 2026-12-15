@@ -56,10 +56,15 @@ Update `models` (and `defaultModel` if changed). Every model entry declares:
 
 - `id`: Exact LiteLLM model ID served by Ranger 1.
 - `name`: Display name shown in model pickers.
-- `contextLength`: Served context window in tokens (not native theoretical max).
-- `maxOutputTokens`: Output ceiling for OpenCode and Zed (`65536` for 200K-256K
-  models, `32768` for 128K models so output does not starve compaction).
-- `piMaxTokens`: Output ceiling for Pi (default `32768`).
+- `contextLength`: Exact served context window configured on Ranger 1's
+  LiteLLM / llama-swap server (not the model's theoretical native max). Verify
+  every model's `context_length` against the server spec before editing.
+- `maxOutputTokens`: Output ceiling for OpenCode and Zed. Must stay within
+  OpenCode's 30% compaction buffer (`maxOutputTokens <= floor(contextLength * 0.30)`,
+  enforced by a Nix assertion: `65536` for 256K+ models, `32768` for 128K-200K
+  models).
+- `piMaxTokens`: Output ceiling for Pi (default `32768`; also checked against
+  the 30% context ceiling by Nix assertion).
 - `vision`: `true` for multimodal models (`["text", "image"]` + 1024x1024 resize
   in Pi); `false` for text-only models (`["text"]`, no `inputLimits` in Pi).
 - `tools`: `true` when function/tool calling is supported.
