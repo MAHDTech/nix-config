@@ -23,7 +23,6 @@ let
       name = "Qwen4 35B-A3B (UD-Q8_K_XL)";
       contextLength = 262144;
       maxOutputTokens = 65536;
-      piMaxTokens = 32768;
       vision = true;
       tools = true;
       reasoning = true;
@@ -40,7 +39,6 @@ let
       name = "Qwen4 35B-A3B Q4 (UD-Q4_K_XL)";
       contextLength = 262144;
       maxOutputTokens = 65536;
-      piMaxTokens = 32768;
       vision = true;
       tools = true;
       reasoning = true;
@@ -57,7 +55,6 @@ let
       name = "Qwen4 35B-A3B Radiance (IQ8R-V4+DF2)";
       contextLength = 262144;
       maxOutputTokens = 65536;
-      piMaxTokens = 32768;
       vision = true;
       tools = true;
       reasoning = true;
@@ -74,7 +71,6 @@ let
       name = "Qwen4 35B-A3B Radiance Q4 (IQ4R-L-V4+DF2)";
       contextLength = 262144;
       maxOutputTokens = 65536;
-      piMaxTokens = 32768;
       vision = true;
       tools = true;
       reasoning = true;
@@ -91,7 +87,6 @@ let
       name = "Qwen3.8 Flash Next Radiance (IQR-V4+MTP)";
       contextLength = 200000;
       maxOutputTokens = 32768;
-      piMaxTokens = 32768;
       vision = true;
       tools = true;
       reasoning = true;
@@ -108,7 +103,6 @@ let
       name = "Qwen3.8 27B Radiance (IQ8R-V4+DF2)";
       contextLength = 200000;
       maxOutputTokens = 32768;
-      piMaxTokens = 32768;
       vision = true;
       tools = true;
       reasoning = true;
@@ -121,11 +115,29 @@ let
       ];
     }
     {
+      id = "inkling-2-mini-radiance";
+      name = "Inkling 2 Mini Radiance (IQ4R-V4+DF2)";
+      contextLength = 200000;
+      maxOutputTokens = 32768;
+      vision = true;
+      tools = true;
+      reasoning = true;
+      defaultReasoningEffort = "high";
+      supportedReasoningEfforts = [
+        "none"
+        "minimal"
+        "low"
+        "medium"
+        "high"
+        "xhigh"
+        "max"
+      ];
+    }
+    {
       id = "muse-glimmer-30b-radiance";
       name = "Muse Glimmer 30B Radiance (IQ8R+DFlash)";
       contextLength = 131072;
       maxOutputTokens = 32768;
-      piMaxTokens = 32768;
       vision = true;
       tools = true;
       reasoning = true;
@@ -143,13 +155,25 @@ let
       name = "Gemma 4 26B-A4B Radiance (I8+DFlash)";
       contextLength = 131072;
       maxOutputTokens = 32768;
-      piMaxTokens = 32768;
       vision = false;
       tools = true;
       reasoning = true;
       defaultReasoningEffort = "high";
       supportedReasoningEfforts = [
         "none"
+        "high"
+      ];
+    }
+    {
+      id = "flint-radiance";
+      name = "Recursive Flint Radiance (IQ8R)";
+      contextLength = 131072;
+      maxOutputTokens = 32768;
+      vision = false;
+      tools = true;
+      reasoning = true;
+      defaultReasoningEffort = "high";
+      supportedReasoningEfforts = [
         "high"
       ];
     }
@@ -164,8 +188,6 @@ let
     ) "ranger-1: model '${model.id}' contextLength must be positive";
     assert lib.assertMsg (model.maxOutputTokens * 10 <= model.contextLength * 3)
       "ranger-1: model '${model.id}' maxOutputTokens (${toString model.maxOutputTokens}) exceeds OpenCode's 30% compaction buffer for contextLength ${toString model.contextLength}";
-    assert lib.assertMsg (model.piMaxTokens * 10 <= model.contextLength * 3)
-      "ranger-1: model '${model.id}' piMaxTokens (${toString model.piMaxTokens}) exceeds 30% of contextLength ${toString model.contextLength}";
     model
   ) models;
 
@@ -177,7 +199,7 @@ let
 
   defaultModelSpec = findModel defaultModel;
 
-  # Map Pi thinking levels (off/minimal/low/medium/high/xhigh) to OpenAI
+  # Map Pi thinking levels (off/minimal/low/medium/high/xhigh/max) to OpenAI
   # reasoning_effort strings, hiding unsupported levels with null.
   mkPiThinkingLevelMap =
     efforts:
@@ -191,6 +213,7 @@ let
       medium = if has "medium" then "medium" else null;
       high = if has "high" then "high" else null;
       xhigh = if has "xhigh" then "xhigh" else null;
+      max = if has "max" then "max" else null;
     };
 in
 {

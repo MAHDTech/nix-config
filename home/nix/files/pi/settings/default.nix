@@ -88,7 +88,7 @@ let
         cacheWrite = 0;
       };
       contextWindow = model.contextLength;
-      maxTokens = model.piMaxTokens;
+      maxTokens = model.maxOutputTokens;
     }
     // lib.optionalAttrs model.vision {
       inputLimits = {

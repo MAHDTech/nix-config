@@ -59,12 +59,10 @@ Update `models` (and `defaultModel` if changed). Every model entry declares:
 - `contextLength`: Exact served context window configured on Ranger 1's
   LiteLLM / llama-swap server (not the model's theoretical native max). Verify
   every model's `context_length` against the server spec before editing.
-- `maxOutputTokens`: Output ceiling for OpenCode and Zed. Must stay within
+- `maxOutputTokens`: Output ceiling for OpenCode, Pi, and Zed. Must stay within
   OpenCode's 30% compaction buffer (`maxOutputTokens <= floor(contextLength * 0.30)`,
   enforced by a Nix assertion: `65536` for 256K+ models, `32768` for 128K-200K
   models).
-- `piMaxTokens`: Output ceiling for Pi (default `32768`; also checked against
-  the 30% context ceiling by Nix assertion).
 - `vision`: `true` for multimodal models (`["text", "image"]` + 1024x1024 resize
   in Pi); `false` for text-only models (`["text"]`, no `inputLimits` in Pi).
 - `tools`: `true` when function/tool calling is supported.
@@ -79,7 +77,9 @@ Invariants to preserve:
 
 - Expose only levels the model template accepts. Qwen4 llama.cpp rejects
   `"medium"`; Qwen3.8 uses `none`/`low`/`medium`/`xhigh`; Gemma 4 is binary
-  (`none`/`high`).
+  (`none`/`high`); Inkling 2 Mini supports `none` through `max`; always-on
+  thinking models without a template effort toggle (such as Flint) expose only
+  `["high"]`.
 - Leave `agents.compaction.model` unset in OpenCode so compaction runs on the
   active session model instead of forcing a llama-swap GPU model reload.
 - Because Ranger 1 models share one GPU pool and hot-swap on demand, keep Zed's
@@ -94,9 +94,9 @@ Invariants to preserve:
 
 - **Pi (`thinkingLevelMap`)**: `mkPiThinkingLevelMap` maps `off` to `"none"`
   when `"none"` is supported, and sets unsupported levels among
-  `off`/`minimal`/`low`/`medium`/`high`/`xhigh` to `null`. Omitted keys in
-  `off`-`high` fall back to provider defaults; `null` hides them from
-  `/thinking`.
+  `off`/`minimal`/`low`/`medium`/`high`/`xhigh`/`max` to `null`. Omitted keys
+  in `off`-`high` fall back to provider defaults; `null` hides them from
+  `/thinking` (including `off: null` for always-on thinking models).
 - **Zed (`openai_compatible`)**: `max_tokens` is the context window and
   `max_output_tokens` is the output limit. Keep `interleaved_reasoning = true`
   for reasoning models so Zed replays `reasoning_content`. Provider ID
