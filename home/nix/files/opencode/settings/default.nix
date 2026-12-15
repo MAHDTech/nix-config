@@ -111,7 +111,7 @@ let
         name = ranger1.providerName;
         package = "@opencode/ai/providers/openai-compatible";
         compatibility = {
-          streamUsage = false;
+          streamUsage = true;
           reasoningField = "reasoning_content";
         };
         settings = {

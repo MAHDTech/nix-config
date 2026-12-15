@@ -114,7 +114,7 @@ let
           supportsStore = false;
           supportsDeveloperRole = false;
           supportsReasoningEffort = true;
-          supportsUsageInStreaming = false;
+          supportsUsageInStreaming = true;
           thinkingFormat = "openai";
         };
         models = piRanger1Models;

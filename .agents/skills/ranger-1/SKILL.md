@@ -101,12 +101,16 @@ Invariants to preserve:
   `max_output_tokens` is the output limit. Keep `interleaved_reasoning = true`
   for reasoning models so Zed replays `reasoning_content`. Provider ID
   `"ranger-1"` maps to `RANGER_1_API_KEY`.
-- **OpenCode (`opencode.tmpl.json`)**: `mergeOpenCodeSettings` deletes
-  `.providers."ranger-1".models` and `.agents.compaction` before merging so
-  removed models and legacy pinned compaction overrides do not linger.
-- **Pi (`models.tmpl.json` and `settings.tmpl.json`)**: `mergePiSettings`
-  deletes `.providers."ranger-1"` and strips `ranger-1/*` keys from
-  `modelThinkingLevels` before merging so removed models do not linger.
+- **OpenCode (`opencode.tmpl.json`)**: keep `compatibility.streamUsage = true`
+  so streamed responses report exact token usage. `mergeOpenCodeSettings`
+  deletes `.providers."ranger-1".models` and `.agents.compaction` before merging
+  so removed models and legacy pinned compaction overrides do not linger.
+- **Pi (`models.tmpl.json` and `settings.tmpl.json`)**: keep
+  `compat.supportsUsageInStreaming = true` (disabling it zeroes token usage and
+  can cause Pi's fallback char estimator to mis-clamp `max_tokens` during long
+  sessions). `mergePiSettings` deletes `.providers."ranger-1"` and strips
+  `ranger-1/*` keys from `modelThinkingLevels` before merging so removed models
+  do not linger.
 
 ### 4. Verify all four harnesses and repo checks
 
