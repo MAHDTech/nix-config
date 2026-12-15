@@ -7,6 +7,48 @@
 }:
 let
 
+  ranger1 = import ../../../lib/ranger-1.nix { inherit config lib; };
+
+  zedWrapper = pkgs.writeShellScript "zeditor" ''
+    set -eu
+    key_file=${lib.escapeShellArg ranger1.litellmMasterKeyPath}
+    if [ -z "''${RANGER_1_API_KEY:-}" ] && [ -r "$key_file" ]; then
+      RANGER_1_API_KEY="$(${pkgs.coreutils}/bin/tr -d '\r\n' < "$key_file")"
+      export RANGER_1_API_KEY
+    fi
+    exec "${pkgsUnstable.zed-editor}/bin/zeditor" "$@"
+  '';
+
+  zedPackage =
+    if pkgs.stdenv.hostPlatform.isLinux then
+      pkgs.symlinkJoin {
+        name = "zed-editor-wrapped-${pkgsUnstable.zed-editor.version}";
+        paths = [ pkgsUnstable.zed-editor ];
+        meta = pkgsUnstable.zed-editor.meta;
+        postBuild = ''
+          rm "$out/bin/zeditor"
+          ln -s ${zedWrapper} "$out/bin/zeditor"
+        '';
+      }
+    else
+      pkgsUnstable.zed-editor;
+
+  zedRanger1Models = map (model: {
+    name = model.id;
+    display_name = model.name;
+    max_tokens = model.contextLength;
+    max_output_tokens = model.maxOutputTokens;
+    reasoning_effort = model.defaultReasoningEffort;
+    capabilities = {
+      chat_completions = true;
+      images = model.vision;
+      interleaved_reasoning = model.reasoning;
+      parallel_tool_calls = false;
+      prompt_cache_key = false;
+      inherit (model) tools;
+    };
+  }) ranger1.models;
+
   extraPackagesUnstable = with pkgsUnstable; [
     # Tools
     prettier
@@ -34,7 +76,7 @@ in
     zed-editor = {
 
       enable = true;
-      package = pkgsUnstable.zed-editor;
+      package = zedPackage;
 
       installRemoteServer = false;
 
@@ -510,23 +552,23 @@ in
           #########################
 
           default_model = {
-            provider = "x_ai";
-            model = "grok-code-fast-1";
+            provider = ranger1.providerId;
+            model = ranger1.defaultModel;
           };
 
           inline_assistant_model = {
-            provider = "x_ai";
-            model = "grok-code-fast-1";
+            provider = ranger1.providerId;
+            model = ranger1.defaultModel;
           };
 
           commit_message_model = {
-            provider = "x_ai";
-            model = "grok-code-fast-1";
+            provider = ranger1.providerId;
+            model = ranger1.defaultModel;
           };
 
           thread_summary_model = {
-            provider = "x_ai";
-            model = "grok-code-fast-1";
+            provider = ranger1.providerId;
+            model = ranger1.defaultModel;
           };
 
         };
@@ -549,23 +591,9 @@ in
             ];
           };
           openai_compatible = {
-            "Ranger" = {
-              api_url = "http://127.0.0.1:8080/v1";
-              available_models = [
-                {
-                  name = "Gemma 4 (8B)";
-                  display_name = "Ranger - Gemma 4 (8B)";
-                  context_window = 100000;
-                  max_tokens = 100000;
-                  capabilities = {
-                    chat_completions = true;
-                    images = false;
-                    parallel_tool_calls = false;
-                    prompt_cache_key = false;
-                    tools = true;
-                  };
-                }
-              ];
+            ${ranger1.providerId} = {
+              api_url = ranger1.baseUrl;
+              available_models = zedRanger1Models;
             };
           };
         };
