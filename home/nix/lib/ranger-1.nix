@@ -177,6 +177,20 @@ let
         "high"
       ];
     }
+    {
+      id = "laguna-s2.1-radiance";
+      name = "Laguna S 2.1 Radiance (IQ4R-V4+DFlash)";
+      contextLength = 131072;
+      maxOutputTokens = 32768;
+      vision = false;
+      tools = true;
+      reasoning = true;
+      defaultReasoningEffort = "high";
+      supportedReasoningEfforts = [
+        "none"
+        "high"
+      ];
+    }
   ];
 
   validatedModels = map (
