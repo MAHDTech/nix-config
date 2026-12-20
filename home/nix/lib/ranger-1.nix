@@ -83,6 +83,22 @@ let
       ];
     }
     {
+      id = "muse-glimmer-1.5-30b-radiance";
+      name = "Muse Glimmer 1.5 30B Radiance (IQ8R+DFlash2)";
+      contextLength = 262144;
+      maxOutputTokens = 65536;
+      vision = true;
+      tools = true;
+      reasoning = true;
+      defaultReasoningEffort = "xhigh";
+      supportedReasoningEfforts = [
+        "low"
+        "medium"
+        "high"
+        "xhigh"
+      ];
+    }
+    {
       id = "qwen3.8-next-flash-radiance";
       name = "Qwen3.8 Flash Next Radiance (IQR-V4+MTP)";
       contextLength = 200000;
@@ -174,6 +190,20 @@ let
       reasoning = true;
       defaultReasoningEffort = "high";
       supportedReasoningEfforts = [
+        "high"
+      ];
+    }
+    {
+      id = "laguna-s2.1-radiance";
+      name = "Laguna S 2.1 Radiance (IQ4R-V4+DFlash)";
+      contextLength = 131072;
+      maxOutputTokens = 32768;
+      vision = false;
+      tools = true;
+      reasoning = true;
+      defaultReasoningEffort = "high";
+      supportedReasoningEfforts = [
+        "none"
         "high"
       ];
     }

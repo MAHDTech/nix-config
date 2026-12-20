@@ -76,7 +76,8 @@ Update `models` (and `defaultModel` if changed). Every model entry declares:
 Invariants to preserve:
 
 - Expose only levels the model template accepts. Qwen4 llama.cpp rejects
-  `"medium"`; Qwen3.8 uses `none`/`low`/`medium`/`xhigh`; Gemma 4 is binary
+  `"medium"`; Qwen3.8 uses `none`/`low`/`medium`/`xhigh`; Muse Glimmer 1.5 uses
+  `low`/`medium`/`high`/`xhigh` (no `none`); Gemma 4 and Laguna S 2.1 are binary
   (`none`/`high`); Inkling 2 Mini supports `none` through `max`; always-on
   thinking models without a template effort toggle (such as Flint) expose only
   `["high"]`.
