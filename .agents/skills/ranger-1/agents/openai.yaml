@@ -1,0 +1,7 @@
+interface:
+  display_name: "Ranger 1"
+  short_description: "Sync Ranger 1 models across OpenCode, Pi, Goose, and Zed"
+  default_prompt: "Use $ranger-1 to update the Ranger 1 model catalog across all harnesses."
+
+policy:
+  allow_implicit_invocation: true
