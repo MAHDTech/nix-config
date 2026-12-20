@@ -10,9 +10,16 @@ let
     goose-cli
   ];
 
-  litellmMasterKeyPath =
-    config.programs.onepassword-secrets.secretPaths.litellmMasterKey
-      or "${config.home.homeDirectory}/.config/litellm/master_key";
+  ranger1 = import ../../../lib/ranger-1.nix { inherit config lib; };
+
+  ranger1ModelComments = lib.concatMapStringsSep "\n" (
+    model:
+    let
+      efforts = lib.concatStringsSep "/" model.supportedReasoningEfforts;
+      modality = if model.vision then "vision" else "text-only";
+    in
+    "#   - ${model.id} (${toString model.contextLength} ctx, default: ${model.defaultReasoningEffort}, efforts: ${efforts}, ${modality})"
+  ) ranger1.models;
 in
 {
   # ---------------------------------------------------------------------------
@@ -71,25 +78,23 @@ in
         target = "${config.home.homeDirectory}/.config/goose/config.tmpl.yaml";
         executable = false;
         text = ''
-          # Provider & Model (LiteLLM on ranger-1)
-          # Available ranger-1 models (max reasoning effort is enforced per-model by LiteLLM):
-          #   - qwen4-35b-a3b     (262144 ctx on ranger-1 / 1M native, reasoning_effort: xhigh, vision)
-          #   - qwen4-35b-a3b-q4  (262144 ctx on ranger-1 / 1M native, reasoning_effort: xhigh, vision)
-          #   - daisyrose-27b     (262144 ctx on ranger-1 / 256K native, reasoning_effort: xhigh, vision)
-          #   - nanbeige4.3-33b   (131072 ctx on ranger-1 / 512K native, reasoning_effort: high)
+          # Provider & Model (LiteLLM on ranger-1; discovered dynamically via model/info)
+          # Goose omits reasoning_effort so LiteLLM applies each model's server-side default:
+          ${ranger1ModelComments}
           active_provider: litellm
           providers:
             litellm:
               enabled: true
-              model: qwen4-35b-a3b
+              model: ${ranger1.defaultModel}
               configured: true
           # Do not include /v1 — Goose appends model/info and LITELLM_BASE_PATH (default: v1/chat/completions)
-          LITELLM_HOST: https://ranger-1.tars-cloud.ai/litellm/
+          LITELLM_HOST: ${ranger1.litellmHost}
           LITELLM_TIMEOUT: 600
           LITELLM_SUPPORTS_STREAMING: true
 
-          # Context window & compaction ceiling (matches ranger-1 256K models; lower to 131072 / 110000 for nanbeige4.3-33b)
-          GOOSE_CONTEXT_LIMIT: 262144
+          # Context window & compaction ceiling (matches default model context;
+          # lower to 200000 / 160000 for 200K models or 131072 / 110000 for 128K models)
+          GOOSE_CONTEXT_LIMIT: ${toString ranger1.defaultContextLength}
           GOOSE_AUTO_COMPACT_TOKEN_LIMIT: 225000
 
           # Secrets, Security & Privacy
@@ -299,7 +304,7 @@ in
           }
 
           sync_goose_secrets() {
-            local key_file=${lib.escapeShellArg litellmMasterKeyPath}
+            local key_file=${lib.escapeShellArg ranger1.litellmMasterKeyPath}
             local secrets_file="$HOME/.config/goose/secrets.yaml"
             local dir
             dir="$(dirname "$secrets_file")"

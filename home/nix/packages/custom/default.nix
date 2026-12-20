@@ -17,14 +17,20 @@ let
     # Inherit the custom pkgs
     inherit claude-code codex;
     # Inherit nixpkgs unstable
-    inherit (pkgsUnstable) opencode goose-cli grok-build;
+    inherit (pkgsUnstable)
+      goose-cli
+      grok-build
+      opencode
+      pi-coding-agent
+      ;
 
     # What to enable for access from inside t3code
     enableClaude = true;
     enableCodex = true;
-    enableOpencode = true;
     enableGoose = true;
     enableGrokBuild = true;
+    enableOpencode = true;
+    enablePi = true;
   };
 
   t3Home = "${config.home.homeDirectory}/.t3";
