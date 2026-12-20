@@ -12,6 +12,7 @@
     ./grok
     ./herdr.nix
     ./opencode
+    ./pi
     ./scripts
     ./xdg.nix
   ];
