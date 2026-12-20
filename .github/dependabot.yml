@@ -78,3 +78,7 @@ updates:
       prefix: "nix"
     rebase-strategy: "auto"
     open-pull-requests-limit: 5
+    groups:
+      flake-inputs:
+        patterns:
+          - "*"
