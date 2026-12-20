@@ -50,6 +50,8 @@
   jujutsu,
   enableOpencode ? false,
   opencode,
+  enablePi ? false,
+  pi-coding-agent,
   enableResourceMonitor ? true,
   t3code-unwrapped ? callPackage ./unwrapped.nix { },
   t3code-resource-monitor ? callPackage ./resource-monitor.nix { inherit t3code-unwrapped; },
@@ -94,7 +96,8 @@ let
     ++ lib.optionals enableGoose [ goose-cli ]
     ++ lib.optionals enableGrokBuild [ grok-build ]
     ++ lib.optionals enableJujutsu [ jujutsu ]
-    ++ lib.optionals enableOpencode [ opencode ];
+    ++ lib.optionals enableOpencode [ opencode ]
+    ++ lib.optionals enablePi [ pi-coding-agent ];
 
   # The resource monitor sidecar is a separate Rust binary that upstream only
   # builds in its electron-builder pipeline, not in `build:desktop`. The server
