@@ -47,7 +47,7 @@ jobs:
 
       - id: enable_cachix
         name: "Enable Cachix ❄️"
-        uses: cachix/cachix-action@v17
+        uses: cachix/cachix-action@v18
         if: ${{ vars.CACHIX_CACHE_NAME != '' }}
         with:
           name: ${{ vars.CACHIX_CACHE_NAME }}
