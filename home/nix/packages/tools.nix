@@ -158,7 +158,7 @@ in
       age
       age-plugin-fido2-hmac
       age-plugin-ledger
-      age-plugin-tpm
+      #age-plugin-tpm # Broken in age > 1.4
       age-plugin-yubikey
 
       # Terminal
