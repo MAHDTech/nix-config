@@ -458,6 +458,7 @@ Zafiro
 Zfscreate
 Zhouyi
 Zram
+abliterated
 aboot
 aclinherit
 aclk
@@ -1276,6 +1277,7 @@ nbsp
 ncat
 ncdu
 ndarray
+nemotron
 neofetch
 netboot
 netbootxyz

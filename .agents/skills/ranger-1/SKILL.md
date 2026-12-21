@@ -77,10 +77,11 @@ Invariants to preserve:
 
 - Expose only levels the model template accepts. Qwen4 llama.cpp rejects
   `"medium"`; Qwen3.8 uses `none`/`low`/`medium`/`xhigh`; Muse Glimmer 1.5 uses
-  `low`/`medium`/`high`/`xhigh` (no `none`); Gemma 4 and Laguna S 2.1 are binary
-  (`none`/`high`); Inkling 2 Mini supports `none` through `max`; always-on
-  thinking models without a template effort toggle (such as Flint) expose only
-  `["high"]`.
+  `low`/`medium`/`high`/`xhigh` (no `none`); Mistral 5 Nano uses
+  `low`/`high`/`max` (no `none`); Gemma 4, Laguna S 2.1, and Nemotron Cascade 3
+  are binary (`none`/`high`); Inkling 2 Mini supports `none` through `max`;
+  always-on thinking models without a template effort toggle (such as Flint)
+  expose only `["high"]`.
 - Leave `agents.compaction.model` unset in OpenCode so compaction runs on the
   active session model instead of forcing a llama-swap GPU model reload.
 - Because Ranger 1 models share one GPU pool and hot-swap on demand, keep Zed's

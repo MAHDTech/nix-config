@@ -83,6 +83,36 @@ let
       ];
     }
     {
+      id = "mistral-5-nano-radiance";
+      name = "Mistral 5 Nano 95B-A7B Radiance (IQ8R-RTN+MTP)";
+      contextLength = 1048576;
+      maxOutputTokens = 65536;
+      vision = true;
+      tools = true;
+      reasoning = true;
+      defaultReasoningEffort = "high";
+      supportedReasoningEfforts = [
+        "low"
+        "high"
+        "max"
+      ];
+    }
+    {
+      id = "mistral-5-nano-uncensored-radiance";
+      name = "Mistral 5 Nano 95B-A7B Uncensored Radiance (IQ8R-RTN+MTP)";
+      contextLength = 1048576;
+      maxOutputTokens = 65536;
+      vision = true;
+      tools = true;
+      reasoning = true;
+      defaultReasoningEffort = "high";
+      supportedReasoningEfforts = [
+        "low"
+        "high"
+        "max"
+      ];
+    }
+    {
       id = "muse-glimmer-1.5-30b-radiance";
       name = "Muse Glimmer 1.5 30B Radiance (IQ8R+DFlash2)";
       contextLength = 262144;
@@ -96,6 +126,20 @@ let
         "medium"
         "high"
         "xhigh"
+      ];
+    }
+    {
+      id = "nemotron-cascade-3-30b-a3b-radiance";
+      name = "Nemotron Cascade 3 30B-A3B Abliterated Radiance (Q8_0)";
+      contextLength = 262144;
+      maxOutputTokens = 65536;
+      vision = false;
+      tools = true;
+      reasoning = true;
+      defaultReasoningEffort = "high";
+      supportedReasoningEfforts = [
+        "none"
+        "high"
       ];
     }
     {
