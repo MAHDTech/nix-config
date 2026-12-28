@@ -2,15 +2,17 @@
 
 ## 1. Current Kernel Tracking
 
-JONS uses the stock `pkgs.linuxPackages_latest` package set from the locked
-nixpkgs input, matching the other managed hosts and installers. The shared
-selection is in `nixos/system/soe/boot/default.nix`.
+JONS automatically selects the latest ZFS-compatible mainline kernel package set
+from the locked nixpkgs input (configured in
+`nixos/system/config/storage/zfs/default.nix`). Non-ZFS hosts default to
+`pkgs.linuxPackages_latest` via `lib/default.nix`.
 
 ## 2. Kernel Version and Configurations
 
-The current lock resolves to Linux `7.3.3`. Updating nixpkgs tracks the
-latest stable kernel release. The ZFS module comes from the same kernel
-package set; builds must still verify its compatibility after updates.
+The current lock resolves to Linux `7.3.11` with OpenZFS `2.4.5` (while
+`pkgs.linuxPackages_latest` is Linux `7.4`, which OpenZFS `2.4.5` does not yet
+support). Updating nixpkgs automatically tracks the newest mainline kernel whose
+ZFS kernel module is marked compatible.
 
 **Configurations/Parameters applied:**
 

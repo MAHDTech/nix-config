@@ -43,8 +43,6 @@ in
       kernelModules = [ ];
     };
 
-    kernelPackages = pkgs.linuxPackages_latest;
-
     kernelParams = [
       "nohibernate"
       "quiet"
