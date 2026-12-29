@@ -101,10 +101,26 @@ function import_functions_dotfiles() {
 
 	if [[ -d ${DOTFILES} ]]; then
 
-		# Import these dependencies in order.
-		IMPORTS=(
+		# Import logging and OS detection first so subsequent files see OS_* variables.
+		local BOOTSTRAP_IMPORTS=(
 			"logging.sh"
 			"os.sh"
+		)
+
+		for FILE in "${BOOTSTRAP_IMPORTS[@]}"; do
+			if [[ -f "${DOTFILES}/${FILE}" ]]; then
+				# shellcheck disable=1090
+				source "${DOTFILES}/${FILE}"
+			fi
+		done
+
+		# Determine the OS for later use.
+		detectOS || {
+			return 1
+		}
+
+		# Import remaining core dependencies in order.
+		local IMPORTS=(
 			"variables.sh"
 			"environment.sh"
 			"aliases.sh"
@@ -117,15 +133,23 @@ function import_functions_dotfiles() {
 			fi
 		done
 
-		# Determine the OS for later use.
-		detectOS || {
-			return 1
-		}
+		local ALREADY_IMPORTED=("${BOOTSTRAP_IMPORTS[@]}" "${IMPORTS[@]}")
+		local BASENAME IMPORTED SEEN
 
-		for FILE in $(find "${DOTFILES}" -maxdepth 1 -type f -o -type l | sort -V); do
-			# shellcheck disable=1090
-			source "${FILE}"
-		done
+		while IFS= read -r FILE; do
+			BASENAME="${FILE##*/}"
+			IMPORTED=false
+			for SEEN in "${ALREADY_IMPORTED[@]}"; do
+				if [[ ${BASENAME} == "${SEEN}" ]]; then
+					IMPORTED=true
+					break
+				fi
+			done
+			if [[ ${IMPORTED} == false ]]; then
+				# shellcheck disable=1090
+				source "${FILE}"
+			fi
+		done < <(find "${DOTFILES}" -maxdepth 1 \( -type f -o -type l \) | sort -V)
 
 	fi
 

@@ -138,7 +138,15 @@ export GOPROXY="https://proxy.golang.org,direct"
 
 # GitHub
 export GITHUB_TOKEN
-GITHUB_TOKEN="$(gh auth token)"
+if [[ -v GH_TOKEN ]]; then
+	GITHUB_TOKEN="${GH_TOKEN}"
+elif [[ -t 0 && -t 1 ]] && command -v gh &>/dev/null; then
+	if command -v timeout &>/dev/null; then
+		GITHUB_TOKEN="$(timeout 2s gh auth token 2>/dev/null || true)"
+	else
+		GITHUB_TOKEN="$(gh auth token 2>/dev/null || true)"
+	fi
+fi
 
 # GitLab
 export GITLAB_TOKEN=""

@@ -337,8 +337,14 @@ if [[ ! -f "${HOME}/.config/nix/github-token.conf" ]]; then
 	echo "# Placeholder for GitHub Token" >"${HOME}/.config/nix/github-token.conf"
 fi
 
-if command -v gh &>/dev/null; then
-	GH_TOKEN=$(gh auth token 2>/dev/null)
+# Skip gh keyring lookups in non-TTY shells (e.g. headless systemd PATH probes)
+# where a locked keyring can block indefinitely.
+if [[ -t 0 && -t 1 ]] && command -v gh &>/dev/null; then
+	if command -v timeout &>/dev/null; then
+		GH_TOKEN=$(timeout 2s gh auth token 2>/dev/null || true)
+	else
+		GH_TOKEN=$(gh auth token 2>/dev/null || true)
+	fi
 	if [[ -n ${GH_TOKEN} ]]; then
 		echo "access-tokens = github.com=${GH_TOKEN}" >"${HOME}/.config/nix/github-token.conf"
 		export NIX_CONFIG="access-tokens = github.com=${GH_TOKEN}"
