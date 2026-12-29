@@ -2,7 +2,6 @@
   config,
   lib,
   pkgs,
-  pkgsUnstable,
   name,
   ...
 }:
@@ -12,40 +11,36 @@ let
 
   runnerName = "${name}-enterprise-mahdtech";
 
-  ciTools =
-    with pkgs;
-    [
-      bash
-      bzip2
-      coreutils
-      curl
-      diffutils
-      file
-      findutils
-      gawk
-      gh
-      git
-      git-lfs
-      gnugrep
-      gnused
-      gnutar
-      gzip
-      jq
-      openssh
-      openssl
-      patch
-      procps
-      rsync
-      unzip
-      util-linux
-      xz
-      zip
-      zstd
-    ]
-    ++ [
-      pkgsUnstable.devenv
-      pkgsUnstable.cachix
-    ];
+  ciTools = with pkgs; [
+    bash
+    bzip2
+    cachix
+    coreutils
+    curl
+    devenv
+    diffutils
+    file
+    findutils
+    gawk
+    gh
+    git
+    git-lfs
+    gnugrep
+    gnused
+    gnutar
+    gzip
+    jq
+    openssh
+    openssl
+    patch
+    procps
+    rsync
+    unzip
+    util-linux
+    xz
+    zip
+    zstd
+  ];
 in
 {
   options.hosts.github-runner = {

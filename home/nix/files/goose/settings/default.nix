@@ -208,7 +208,7 @@ in
               type: stdio
               name: devenv
               description: Devenv MCP server for Nix developer environments
-              cmd: ${pkgsUnstable.devenv}/bin/devenv
+              cmd: ${pkgs.devenv}/bin/devenv
               args:
                 - mcp
               envs: {}

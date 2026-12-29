@@ -40,7 +40,7 @@ in
           ]
 
           [mcp_servers.devenv]
-          command = "${pkgsUnstable.devenv}/bin/devenv"
+          command = "${pkgs.devenv}/bin/devenv"
           args = ["mcp"]
           enabled = true
 

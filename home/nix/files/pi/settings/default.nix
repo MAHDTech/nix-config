@@ -196,7 +196,7 @@ in
             "mcpServers": {
               "devenv": {
                 "type": "stdio",
-                "command": "${pkgsUnstable.devenv}/bin/devenv",
+                "command": "${pkgs.devenv}/bin/devenv",
                 "args": [
                   "mcp"
                 ],

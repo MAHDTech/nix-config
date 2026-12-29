@@ -62,7 +62,7 @@ let
       devenv = {
         type = "local";
         command = [
-          "${pkgsUnstable.devenv}/bin/devenv"
+          "${pkgs.devenv}/bin/devenv"
           "mcp"
         ];
         environment = { };
