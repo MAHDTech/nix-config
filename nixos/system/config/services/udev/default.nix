@@ -50,6 +50,10 @@
       # CH341A SPI programmer rules
       SUBSYSTEM=="usb", ATTR{idVendor}=="1a86", ATTR{idProduct}=="5512", MODE="0666", GROUP="plugdev"
 
+      # M-VAVE SMC-PAD Pocket (open-smc-pad / pocket-pad-fm1 WebUSB bootloader & stock SINCO)
+      SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="0002", MODE="0660", TAG+="uaccess"
+      SUBSYSTEM=="usb", ATTR{idVendor}=="4353", ATTR{idProduct}=="4b4d", MODE="0660", TAG+="uaccess"
+
       # EOF - Extra Rules
     '';
   };
