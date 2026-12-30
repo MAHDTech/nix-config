@@ -159,8 +159,14 @@ stdenv.mkDerivation {
     mkdir -p $out/share/antigravity
     cp -r . $out/share/antigravity/
 
+    # Upstream renamed the main executable from 'antigravity' to 'antigravity-app' in 2.43.1.
+    bin="$out/share/antigravity/antigravity-app"
+    if [ ! -x "$bin" ]; then
+      bin="$out/share/antigravity/antigravity"
+    fi
+
     mkdir -p $out/bin
-    makeWrapper $out/share/antigravity/antigravity $out/bin/antigravity \
+    makeWrapper "$bin" $out/bin/antigravity \
       --add-flags "--no-sandbox" \
       --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-features=WaylandWindowDecorations}}" \
       ${lib.optionalString (passwordStore != "") "--add-flags --password-store=${passwordStore}"} \
