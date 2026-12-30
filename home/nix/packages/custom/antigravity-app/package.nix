@@ -119,7 +119,7 @@ let
   ];
 in
 stdenv.mkDerivation {
-  pname = "antigravity-hub";
+  pname = "antigravity-app";
   inherit (sources) version;
 
   src = fetchurl {
@@ -142,7 +142,7 @@ stdenv.mkDerivation {
 
   desktopItems = [
     (makeDesktopItem {
-      name = "antigravity-hub";
+      name = "antigravity-app";
       desktopName = "Antigravity";
       comment = "Antigravity 2 - Agent-first development platform";
       exec = "antigravity %U";

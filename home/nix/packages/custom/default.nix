@@ -432,7 +432,7 @@ in
     #(pkgs.callPackage ./pivnet.nix {})
     #(pkgs.callPackage ./litert-lm.nix {})
     (pkgs.callPackage ./antigravity-cli { })
-    (pkgs.callPackage ./antigravity-hub { })
+    (pkgs.callPackage ./antigravity-app { })
     claude-code
     codex
     t3code

@@ -39,10 +39,10 @@
     };
 
     #########################
-    # Antigravity Hub
+    # Antigravity App
     #########################
 
-    "antigravity-hub-config-tmpl" = {
+    "antigravity-app-config-tmpl" = {
       target = ".gemini/config/config.tmpl.json";
       executable = false;
 

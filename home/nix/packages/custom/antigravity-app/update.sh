@@ -2,7 +2,7 @@
 #shellcheck disable=SC1008
 #!nix-shell -i bash -p bash curl jq nix cacert
 #
-# Antigravity Hub Nix Update Script
+# Antigravity App Nix Update Script
 # Fetches the latest release from the Cloud Run updater API, prefetches the
 # platform tarballs into the Nix store to compute their hashes, and writes
 # sources.json. Upstream no longer publishes per-platform manifest.json files,
@@ -28,12 +28,12 @@ EXEC_ID=$(echo "$LATEST_RELEASE" | cut -d- -f2)
 if [[ -f $SOURCE_JSON ]]; then
 	CURRENT_VERSION=$(jq -r '.version' "$SOURCE_JSON")
 	if [[ $CURRENT_VERSION == "$VERSION" ]]; then
-		echo "Antigravity Hub is already up to date ($CURRENT_VERSION)"
+		echo "Antigravity App is already up to date ($CURRENT_VERSION)"
 		exit 0
 	fi
 fi
 
-echo "Updating Antigravity Hub to $VERSION (exec id $EXEC_ID)..."
+echo "Updating Antigravity App to $VERSION (exec id $EXEC_ID)..."
 
 # 2. Prefetch each platform tarball to compute its SRI sha256
 tarball_url() {
